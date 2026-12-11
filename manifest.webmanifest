@@ -1,0 +1,17 @@
+{
+  "name": "Star of Bethlehem — A Christmas Journey",
+  "short_name": "Star of Bethlehem",
+  "description": "A free Christmas journey game for kids ages 8–14 (English, Nederlands, Deutsch). Earn stars, unlock ranks and build your own nativity scene.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0b1030",
+  "theme_color": "#0b1030",
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
