@@ -102,7 +102,7 @@ export function startQuest(ctx, charId, questId) {
       } else {
         showFail(step);
       }
-    }, step.scene);
+    }, step.scene, ctx.t, ctx.lang);
   }
 
   function showFail(step) {

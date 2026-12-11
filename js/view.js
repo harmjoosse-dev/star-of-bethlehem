@@ -9,7 +9,7 @@ export function applyView(g) {
 }
 
 export function computeView(innerW, innerH) {
-  view.dpr = window.devicePixelRatio || 1;
+  view.dpr = Math.min(window.devicePixelRatio || 1, 2);
   view.scale = Math.min(innerW / LOGICAL_W, innerH / LOGICAL_H);
   view.offsetX = (innerW - LOGICAL_W * view.scale) / 2;
   view.offsetY = (innerH - LOGICAL_H * view.scale) / 2;

@@ -17,6 +17,17 @@ Then open http://localhost:8000 in an iPad on the game network.
 
 On first launch the player picks **🇬🇧 English, 🇳🇱 Nederlands or 🇩🇪 Deutsch**. All UI and story content is translated (`js/content-*.js`, `js/quests-*.js`, `js/i18n.js`). Dialogue roles in as text **and** is read aloud (browser speech synthesis, nl-NL / de-DE / en-US). A global 🔊 button top-right on every screen toggles all sound + voice. Each quest opens with a short gospel-based context intro (Matthew / Luke / John / Isaiah / Micah / Hosea references). Quiz questions include a **💡 help line** showing the Bible verse with the answer, an explanation after every answer, and occasional silly wrong options.
 
+## v5 highlights
+
+- **Sound actually works** — fixed an inverted check in `initAudio()` that kept the AudioContext from ever being created, plus a new original bell-loop background music with a separate 🎵 music toggle (ducks while voice plays), and per-language voice selection via `getVoices()`.
+- **Fair quizzes** — options are shuffled at runtime, so the correct answer is no longer almost always the first option. The last question's explanation stays readable behind a "Next ▶" tap and is read aloud.
+- **Localized mini-games** — all mini-game HUD/overlay strings (en/nl/de) moved to `i18n.js`.
+- **Frame-rate independent** — mini-game movement uses delta time (120 Hz iPads no longer run twice as fast), and the render loop pauses when the tab is hidden.
+- **Safer caching** — `sw.js` is network-first for HTML/JS (cache `bethlehem-v5`), falls back to `index.html` only for navigations, and no longer force-activates mid-game via `skipWaiting()`.
+- **Content parity enforced** — `npm run validate` now checks cross-language stars/piece/steps/quiz answers and answer clustering, and that `sw.js`/`package.json` versions match. Fixed German drift in `lp-cozy`, `my-road`, `jo-doors`, `kd-help`, `an-star`.
+- **Safer scene & UI** — nativity pieces only snap to their logical slots, hold-to-confirm (1.5 s) for "reset all progress", portrait-mode "rotate your device" overlay, `devicePixelRatio` capped at 2, `apple-mobile-web-app-title` meta, `_headers` for Cloudflare caching, save format versioned.
+- **CI** — GitHub Actions runs the validator on every push/PR.
+
 ## v4 highlights
 
 - **German content** — full `de` translation: `js/content-de.js`, `js/quests-de-a.js`, `js/quests-de-b.js`, `de` UI strings, `de-DE` voice.
@@ -45,7 +56,7 @@ A primordial canvas-drawn stable landscape (dark blue starry sky, glowing star, 
 
 ## Install on an iPad (PWA)
 
-In Safari: share → **"Add to Home Screen"** → fullscreen, offline-capable. PNG icons (`icon-192/512`, maskable, `apple-touch-icon.png`) are included for the iOS home-screen icon; `icons/icon.svg` is the favicon fallback. `sw.js` caches the app shell (cache version `bethlehem-v4.2`).
+In Safari: share → **"Add to Home Screen"** → fullscreen, offline-capable. PNG icons (`icon-192/512`, maskable, `apple-touch-icon.png`) are included for the iOS home-screen icon; `icons/icon.svg` is the favicon fallback. `sw.js` caches the app shell (cache version `bethlehem-v5`).
 
 ## Deploy (free)
 
@@ -56,7 +67,7 @@ Push this folder to any static host — Cloudflare Pages, Netlify, Vercel, GitHu
 ```
 index.html              entry point, PWA meta, service worker registration
 manifest.webmanifest    installable app metadata
-sw.js                   offline cache (app shell, bethlehem-v4.2)
+sw.js                   offline cache (app shell, bethlehem-v5)
 css/style.css           UI theme, safe-area aware for iPad
 js/main.js              boot, language picker, unlock progression, character select, hub with quest tiles
 js/data.js              shared constants + content loader (en/nl/de)

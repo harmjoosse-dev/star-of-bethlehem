@@ -196,6 +196,7 @@ export function startScene(ctx) {
       if (dx * dx + dy * dy <= (s.r + 8) * (s.r + 8)) {
         const current = ctx.save.placements[i];
         if (selected) {
+          if (s.piece !== selected) { sfx.fail(); return; }
           for (const k of Object.keys(ctx.save.placements)) {
             if (ctx.save.placements[k] === selected && Number(k) !== i) delete ctx.save.placements[k];
           }
