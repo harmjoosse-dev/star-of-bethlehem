@@ -1,5 +1,5 @@
 import { LOGICAL_W, LOGICAL_H, SCENES } from "./data.js";
-import { sfx } from "./audio.js";
+import { sfx, speak } from "./audio.js";
 import { applyView } from "./view.js";
 
 function rand(min, max) { return min + Math.random() * (max - min); }
@@ -207,16 +207,16 @@ function drawPrompt(g, text) {
   g.fillText(text, LOGICAL_W / 2, LOGICAL_H - 42);
 }
 
-function drawEndOverlay(g, success, message) {
+function drawEndOverlay(g, success, message, t) {
   g.fillStyle = success ? "rgba(20, 60, 30, 0.82)" : "rgba(70, 25, 25, 0.82)";
   g.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
   g.fillStyle = success ? "#fff9a8" : "#ffd9d9";
   g.font = "bold 44px 'Trebuchet MS', sans-serif";
   g.textAlign = "center";
   g.textBaseline = "middle";
-  g.fillText(success ? "Well done!" : "Almost!", LOGICAL_W / 2, LOGICAL_H / 2 - 20);
+  g.fillText(success ? t("mgWellDone") : t("mgAlmost"), LOGICAL_W / 2, LOGICAL_H / 2 - 20);
   g.font = "24px 'Trebuchet MS', sans-serif";
-  g.fillText(message || (success ? "The journey continues!" : "Try again!"), LOGICAL_W / 2, LOGICAL_H / 2 + 34);
+  g.fillText(message || (success ? t("mgJourneyContinues") : t("mgTryAgain")), LOGICAL_W / 2, LOGICAL_H / 2 + 34);
 }
 
 function wrapText(g, text, x, y, maxWidth, lineHeight) {
@@ -246,11 +246,14 @@ function starPath(g, cx, cy, outerR, innerR, rot) {
   return pts;
 }
 
-export function startMiniGame(canvas, game, cfg, promptText, onDone, scene) {
+export function startMiniGame(canvas, game, cfg, promptText, onDone, scene, t, lang) {
+  t = t || ((k, ...a) => (typeof k === "string" ? k : ""));
+  lang = lang || "en";
   const g = canvas.getContext("2d");
   const bgScene = SCENES.includes(scene) ? scene : (game === "stars" ? "night" : game === "sheep" ? "hills" : game === "path" ? "day" : "night");
   let finished = false;
   let raf = null;
+  let lastT = performance.now();
   let drawFrame = (() => {});
   let pointerHandler = null;
 
@@ -261,6 +264,16 @@ export function startMiniGame(canvas, game, cfg, promptText, onDone, scene) {
     raf = requestAnimationFrame(loop);
   }
 
+  function onVis() {
+    if (document.hidden) {
+      if (raf) { cancelAnimationFrame(raf); raf = null; }
+    } else if (!finished && !raf) {
+      lastT = performance.now();
+      raf = requestAnimationFrame(loop);
+    }
+  }
+  document.addEventListener("visibilitychange", onVis);
+
   function finish(success, detail) {
     if (finished) return;
     finished = true;
@@ -270,7 +283,7 @@ export function startMiniGame(canvas, game, cfg, promptText, onDone, scene) {
       if (finished) {
         applyView(g);
         drawFrame(performance.now());
-        drawEndOverlay(g, success, detail || (success ? "The journey continues!" : "Try again!"));
+        drawEndOverlay(g, success, detail, t);
         if (performance.now() - t0 < 1400) requestAnimationFrame(endLoop);
         else onDone(success);
       }
@@ -360,7 +373,7 @@ export function startMiniGame(canvas, game, cfg, promptText, onDone, scene) {
         }
       }
       const remain = started ? Math.max(0, time - (t - started) / 1000) : time;
-      drawHud(g, `Star ${Math.min(round + 1, rounds)} / ${rounds}`, `Time: ${Math.ceil(remain)}s`);
+      drawHud(g, t("mgStar", Math.min(round + 1, rounds), rounds), t("mgTime", Math.ceil(remain)));
       if (promptText) drawPrompt(g, promptText);
     };
     pointerHandler = (x, y) => {
@@ -370,7 +383,7 @@ export function startMiniGame(canvas, game, cfg, promptText, onDone, scene) {
         if (dx * dx + dy * dy <= (special.r + 16) * (special.r + 16)) {
           round++;
           sfx.star();
-          if (round >= rounds) { finish(true, "You found all the stars!"); return; }
+          if (round >= rounds) { finish(true, t("mgAllStars")); return; }
           spawn();
           return;
         }
@@ -380,7 +393,7 @@ export function startMiniGame(canvas, game, cfg, promptText, onDone, scene) {
     raf = requestAnimationFrame(loop);
     startCountdown(() => {
       started = performance.now();
-      startTimer(time, () => finish(round >= rounds, round >= rounds ? "" : `You found ${round} of ${rounds} stars…`));
+      startTimer(time, () => finish(round >= rounds, round >= rounds ? "" : t("mgFoundStars", round, rounds)));
     });
   }
 
@@ -397,10 +410,12 @@ export function startMiniGame(canvas, game, cfg, promptText, onDone, scene) {
     let got = 0, started = false;
     drawFrame = (t) => {
       drawSceneBg(g, bgScene, t);
+      const dt = Math.min(0.05, (t - lastT) / 1000);
+      lastT = t;
       for (const s of sheep) {
         if (s.got) continue;
-        s.x += s.vx / 60;
-        s.y += s.vy / 60;
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
         if (s.x < 50 || s.x > LOGICAL_W - 50) s.vx *= -1;
         if (s.y < 130 || s.y > LOGICAL_H - 150) s.vy *= -1;
         const bob = Math.sin(t / 220 + s.wob) * 4;
@@ -418,7 +433,7 @@ export function startMiniGame(canvas, game, cfg, promptText, onDone, scene) {
         }
       }
       const remain = started ? Math.max(0, time - (t - started) / 1000) : time;
-      drawHud(g, `Sheep: ${got} / ${total}${sheep.some((s) => s.golden && !s.got) ? " ✨" : ""}`, `Time: ${Math.ceil(remain)}s`);
+      drawHud(g, t("mgSheep", got, total) + (sheep.some((s) => s.golden && !s.got) ? " ✨" : ""), t("mgTime", Math.ceil(remain)));
       if (promptText) drawPrompt(g, promptText);
     };
     pointerHandler = (x, y) => {
@@ -430,7 +445,7 @@ export function startMiniGame(canvas, game, cfg, promptText, onDone, scene) {
           s.got = true;
           got += s.golden ? 2 : 1;
           sfx.sheep();
-          if (got >= total) { finish(true, `All ${total} sheep gathered!`); return; }
+          if (got >= total) { finish(true, t("mgAllSheep", total)); return; }
           return;
         }
       }
@@ -439,7 +454,7 @@ export function startMiniGame(canvas, game, cfg, promptText, onDone, scene) {
     raf = requestAnimationFrame(loop);
     startCountdown(() => {
       started = performance.now();
-      startTimer(time, () => finish(got >= total, `Only ${got} of ${total} sheep…`));
+      startTimer(time, () => finish(got >= total, t("mgOnlySheep", got, total)));
     });
   }
 
@@ -511,11 +526,11 @@ export function startMiniGame(canvas, game, cfg, promptText, onDone, scene) {
         g.fillStyle = "#ffe9a0";
         g.font = "bold 40px 'Trebuchet MS', sans-serif";
         g.textAlign = "center";
-        g.fillText("⭐ The path is lit! ⭐", LOGICAL_W / 2, oy + rows * ch + 44);
+        g.fillText(`⭐ ${t("mgPathLit")} ⭐`, LOGICAL_W / 2, oy + rows * ch + 44);
         g.restore();
       }
       const remain = started ? Math.max(0, time - (t - started) / 1000) : time;
-      drawHud(g, `Step: ${Math.min(next, n)} / ${n}`, `Time: ${Math.ceil(remain)}s`);
+      drawHud(g, t("mgStep", Math.min(next, n), n), t("mgTime", Math.ceil(remain)));
       if (promptText) drawPrompt(g, promptText);
     };
     pointerHandler = (x, y) => {
@@ -526,7 +541,7 @@ export function startMiniGame(canvas, game, cfg, promptText, onDone, scene) {
           next++;
           trail.push(tile);
           sfx.chime();
-          if (next > n) { finish(true, "The path is lit!"); return; }
+          if (next > n) { finish(true, t("mgPathLit")); return; }
           return;
         }
       }
@@ -535,13 +550,22 @@ export function startMiniGame(canvas, game, cfg, promptText, onDone, scene) {
     raf = requestAnimationFrame(loop);
     startCountdown(() => {
       started = performance.now();
-      startTimer(time, () => finish(false, `Reached step ${next - 1} of ${n}…`));
+      startTimer(time, () => finish(false, t("mgReachedStep", next - 1, n)));
     });
   }
 
   if (game === "quiz") {
-    const questions = cfg.questions;
+    // Shuffle options at runtime so the correct answer is not always the first option.
+    const questions = cfg.questions.map((q) => {
+      const idx = [0, 1, 2];
+      for (let i = idx.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [idx[i], idx[j]] = [idx[j], idx[i]];
+      }
+      return { ...q, options: idx.map((i) => q.options[i]), answer: idx.indexOf(q.answer) };
+    });
     let qi = 0, correct = 0, feedback = null;
+    let nextBtn = null;
     let helpOpen = false;
     const opts = [];
     const bw = 560, bh = 52, gap = 10;
@@ -557,7 +581,7 @@ export function startMiniGame(canvas, game, cfg, promptText, onDone, scene) {
       g.font = "bold 20px 'Trebuchet MS', sans-serif";
       g.textAlign = "center";
       g.textBaseline = "middle";
-      g.fillText(`Question ${qNum} of ${questions.length}   •   Correct: ${correct}`, LOGICAL_W / 2 - 60, 37);
+      g.fillText(`${t("mgQuestion", qNum, questions.length)}   •   ${t("mgCorrect", correct)}`, LOGICAL_W / 2 - 60, 37);
       g.fillStyle = "rgba(126, 200, 255, 0.18)";
       g.strokeStyle = "rgba(126, 200, 255, 0.7)";
       g.lineWidth = 2;
@@ -567,7 +591,7 @@ export function startMiniGame(canvas, game, cfg, promptText, onDone, scene) {
       g.stroke();
       g.fillStyle = "#bfe4ff";
       g.font = "bold 17px 'Trebuchet MS', sans-serif";
-      g.fillText(`💡 ${cur.ref || "Help"}`, helpBtn.x + helpBtn.w / 2, helpBtn.y + helpBtn.h / 2);
+      g.fillText(`💡 ${cur.ref || t("mgHelp")}`, helpBtn.x + helpBtn.w / 2, helpBtn.y + helpBtn.h / 2);
       g.fillStyle = "#f4f1e6";
       g.font = "bold 25px 'Trebuchet MS', sans-serif";
       wrapText(g, cur.q, LOGICAL_W / 2, 100, 720, 32);
@@ -592,6 +616,16 @@ export function startMiniGame(canvas, game, cfg, promptText, onDone, scene) {
         g.fillStyle = feedback.ok ? "#d9ffd9" : "#ffd9d9";
         g.font = "17px 'Trebuchet MS', sans-serif";
         wrapText(g, (feedback.ok ? "✔ " : "✖ ") + feedback.note, LOGICAL_W / 2, 446, 660, 21);
+        if (feedback.pending) {
+          nextBtn = { x: LOGICAL_W / 2 - 90, y: 514, w: 180, h: 44 };
+          g.fillStyle = "rgba(245, 197, 66, 0.92)";
+          g.beginPath();
+          g.roundRect(nextBtn.x, nextBtn.y, nextBtn.w, nextBtn.h, 12);
+          g.fill();
+          g.fillStyle = "#0b1030";
+          g.font = "bold 20px 'Trebuchet MS', sans-serif";
+          g.fillText(t("next"), nextBtn.x + nextBtn.w / 2, nextBtn.y + nextBtn.h / 2);
+        }
       }
       if (helpOpen) {
         g.fillStyle = "rgba(7, 11, 38, 0.92)";
@@ -609,7 +643,7 @@ export function startMiniGame(canvas, game, cfg, promptText, onDone, scene) {
         wrapText(g, cur.verse || "", LOGICAL_W / 2, 185, 660, 26);
         g.fillStyle = "#b9c0e8";
         g.font = "15px 'Trebuchet MS', sans-serif";
-        g.fillText("Tap anywhere to close", LOGICAL_W / 2, 330);
+        g.fillText(t("mgTapToClose"), LOGICAL_W / 2, 330);
       }
       if (promptText && !helpOpen) drawPrompt(g, promptText);
     };
@@ -621,17 +655,22 @@ export function startMiniGame(canvas, game, cfg, promptText, onDone, scene) {
         sfx.chime();
         return;
       }
-      if (feedback) return;
+      if (feedback) {
+        if (feedback.pending && nextBtn && x >= nextBtn.x && x <= nextBtn.x + nextBtn.w && y >= nextBtn.y && y <= nextBtn.y + nextBtn.h) {
+          feedback = null;
+          finish(correct >= Math.ceil(questions.length * 0.67), t("mgCorrectCount", correct, questions.length));
+        }
+        return;
+      }
       const q = questions[qi];
       for (let i = 0; i < opts.length; i++) {
         const r = opts[i];
         if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) {
           const ok = i === q.answer;
           if (ok) { correct++; sfx.chime(); } else { sfx.fail(); }
-          feedback = { ok, note: q.note || "" };
-          if (qi + 1 >= questions.length) {
-            finish(correct >= Math.ceil(questions.length * 0.67), `${correct} of ${questions.length} correct!`);
-          } else {
+          feedback = { ok, note: q.note || "", pending: qi + 1 >= questions.length };
+          if (q.note) speak(q.note, lang);
+          if (qi + 1 < questions.length) {
             const captured = qi + 1;
             setTimeout(() => {
               if (finished) return;
@@ -651,6 +690,7 @@ export function startMiniGame(canvas, game, cfg, promptText, onDone, scene) {
     stop() {
       finished = true;
       if (raf) cancelAnimationFrame(raf);
+      document.removeEventListener("visibilitychange", onVis);
     },
     pointer(x, y) {
       if (pointerHandler) pointerHandler(x, y);

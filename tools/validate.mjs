@@ -1,4 +1,5 @@
 import { CONTENT, MINI_GAME_NAMES, SCENES } from "../js/data.js";
+import { readFileSync } from "node:fs";
 
 let errors = 0;
 const err = (msg) => { errors++; console.error("ERROR:", msg); };
@@ -46,6 +47,62 @@ for (const lang of langs) {
   }
 
   for (let i = 1; i < C.ranks.length; i++) if (C.ranks[i].stars <= C.ranks[i - 1].stars) err(`${lang}: ranks not ascending`);
+}
+
+// Cross-language parity against en: stars, piece, step structure, quiz answers, choice stars
+for (const lang of langs) {
+  if (lang === "en") continue;
+  for (const [qid, qEn] of Object.entries(CONTENT.en.quests)) {
+    const q = CONTENT[lang].quests[qid];
+    if (!q) continue;
+    if (q.stars !== qEn.stars) err(`${lang}: quest ${qid} stars ${q.stars} != en ${qEn.stars}`);
+    if ((q.piece || "") !== (qEn.piece || "")) err(`${lang}: quest ${qid} piece differs from en (${q.piece || "-"} vs ${qEn.piece || "-"})`);
+    if (q.steps.length !== qEn.steps.length) err(`${lang}: quest ${qid} has ${q.steps.length} steps, en has ${qEn.steps.length}`);
+    qEn.steps.forEach((sEn, i) => {
+      const s = q.steps[i];
+      if (!s || s.t !== sEn.t) return;
+      if (s.t === "game" && sEn.game === "quiz" && s.game === "quiz") {
+        const a = sEn.cfg.questions || [];
+        const b = s.cfg.questions || [];
+        if (a.length !== b.length) err(`${lang}: quest ${qid} step ${i} quiz has ${b.length} questions, en has ${a.length}`);
+        a.forEach((qq, j) => {
+          if (b[j] && qq.answer !== b[j].answer) err(`${lang}: quest ${qid} step ${i} q${j} answer ${b[j].answer} != en ${qq.answer}`);
+        });
+      }
+      if (s.t === "choice" && sEn.t === "choice") {
+        sEn.options.forEach((o, j) => {
+          const o2 = (s.options || [])[j];
+          if (o2 && (o.stars || 0) !== (o2.stars || 0)) err(`${lang}: quest ${qid} step ${i} option ${j} stars ${o2.stars || 0} != en ${o.stars || 0}`);
+        });
+      }
+    });
+  }
+}
+
+// Answer clustering: correct answers should not pile up on one option index
+{
+  const counts = [0, 0, 0];
+  let total = 0;
+  for (const q of Object.values(CONTENT.en.quests)) {
+    for (const s of q.steps) {
+      if (s.t === "game" && s.game === "quiz") {
+        for (const qq of s.cfg.questions) { counts[qq.answer]++; total++; }
+      }
+    }
+  }
+  if (total > 0) {
+    const maxShare = Math.max(...counts) / total;
+    if (maxShare > 0.7) err(`quiz answers clustered on one index: ${counts.join("/")} of ${total} (${(maxShare * 100).toFixed(0)}%)`);
+    else console.log(`Quiz answer distribution: ${counts.join("/")} of ${total}`);
+  }
+}
+
+// One version source: sw.js cache version must match package.json major
+const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+const swSrc = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
+const swMatch = swSrc.match(/bethlehem-v(\d+)/);
+if (!swMatch || Number(swMatch[1]) !== Number(String(pkg.version).split(".")[0])) {
+  err(`version mismatch: package.json ${pkg.version} vs sw.js bethlehem-v${swMatch ? swMatch[1] : "?"}`);
 }
 
 const totalStars = Object.values(CONTENT.en.quests).reduce((a, q) => a + q.stars, 0);

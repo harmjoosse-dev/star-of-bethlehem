@@ -1,6 +1,6 @@
 {
   "name": "star-of-bethlehem",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "description": "A free, web-based Christmas journey game for kids ages 8-14 (English, Nederlands, Deutsch). Play as a sheep, shepherd, Mary, Joseph, an angel, a wise man, or a child of Bethlehem.",
   "type": "module",
   "scripts": {

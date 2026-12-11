@@ -1,6 +1,6 @@
 import { LOGICAL_W, LOGICAL_H, getContent, rankFor } from "./data.js";
 import { loadSave, persist, resetSave } from "./save.js";
-import { initAudio, sfx, setVoice, setMuted } from "./audio.js";
+import { initAudio, sfx, setVoice, setMuted, setMusic } from "./audio.js";
 import { makeT } from "./i18n.js";
 import { startQuest } from "./quest.js";
 import { startScene } from "./scene.js";
@@ -55,6 +55,11 @@ function resize() {
   canvas.style.width = window.innerWidth + "px";
   canvas.style.height = window.innerHeight + "px";
   if (sceneDraw) sceneDraw();
+  const rot = document.getElementById("rotate-overlay");
+  if (rot) {
+    rot.textContent = t("rotateDevice");
+    rot.classList.toggle("show", window.innerHeight > window.innerWidth);
+  }
 }
 window.addEventListener("resize", resize);
 resize();
@@ -207,12 +212,23 @@ function drawDay(g) {
   }
 }
 
+let titleActive = false;
+
 function clearScreen() {
   if (titleRaf) { cancelAnimationFrame(titleRaf); titleRaf = null; }
+  titleActive = false;
   miniPointer = null;
   sceneDraw = null;
   ui.innerHTML = "";
 }
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    if (titleRaf) { cancelAnimationFrame(titleRaf); titleRaf = null; }
+  } else if (titleActive && !titleRaf) {
+    titleLoop();
+  }
+});
 
 function titleLoop() {
   const g = canvas.getContext("2d");
@@ -234,9 +250,13 @@ function applySoundPref() {
   const on = save.sound !== false;
   setVoice(on);
   setMuted(!on);
+  setMusic(save.music !== false);
   const b = document.getElementById("sound-toggle");
   if (b) b.textContent = on ? "🔊" : "🔇";
   if (b) b.title = t("soundToggle");
+  const m = document.getElementById("music-toggle");
+  if (m) m.textContent = save.music !== false ? "🎵" : "🔕";
+  if (m) m.title = t("musicToggle");
 }
 
 function makeSoundToggle() {
@@ -254,6 +274,21 @@ function makeSoundToggle() {
   document.body.appendChild(b);
 }
 
+function makeMusicToggle() {
+  const b = document.createElement("button");
+  b.id = "music-toggle";
+  b.className = "sound-toggle";
+  b.textContent = save.music !== false ? "🎵" : "🔕";
+  b.title = t("musicToggle");
+  b.addEventListener("click", () => {
+    save.music = save.music === false ? true : false;
+    persist(save);
+    applySoundPref();
+    if (save.music !== false && save.sound !== false) { initAudio(); sfx.chime(); }
+  });
+  document.body.appendChild(b);
+}
+
 function setLang(lang) {
   save.lang = lang;
   persist(save);
@@ -266,6 +301,7 @@ function setLang(lang) {
 
 function showLangSelect() {
   clearScreen();
+  titleActive = true;
   titleLoop();
   const s = document.createElement("div");
   s.className = "screen";
@@ -286,6 +322,7 @@ function showLangSelect() {
 
 function showTitle() {
   clearScreen();
+  titleActive = true;
   titleLoop();
   const s = document.createElement("div");
   s.className = "screen";
@@ -415,19 +452,32 @@ function showHub(charId) {
   });
   s.querySelector("#btn-scene").addEventListener("click", () => { initAudio(); sfx.tap(); startScene(ctxx()); });
   s.querySelector("#btn-change").addEventListener("click", () => { sfx.tap(); showSelect(); });
-  s.querySelector("#btn-reset").addEventListener("click", () => {
-    if (confirm(t("resetConfirm"))) {
-      const keepLang = save.lang;
-      const keepSound = save.sound;
-      const fresh = resetSave();
-      fresh.lang = keepLang;
-      fresh.sound = keepSound;
-      Object.assign(save, fresh);
-      persist(save);
-      sfx.tap();
-      showHub(charId);
-    }
+  const resetBtn = s.querySelector("#btn-reset");
+  let holdTimer = null;
+  const doReset = () => {
+    const keepLang = save.lang;
+    const keepSound = save.sound;
+    const keepMusic = save.music;
+    const fresh = resetSave();
+    fresh.lang = keepLang;
+    fresh.sound = keepSound;
+    fresh.music = keepMusic;
+    Object.assign(save, fresh);
+    persist(save);
+    sfx.tap();
+    showHub(charId);
+  };
+  resetBtn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    resetBtn.textContent = t("holdToReset");
+    holdTimer = setTimeout(doReset, 1500);
   });
+  const cancelHold = () => {
+    if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+    resetBtn.textContent = t("reset");
+  };
+  resetBtn.addEventListener("pointerup", cancelHold);
+  resetBtn.addEventListener("pointerleave", cancelHold);
   ui.appendChild(s);
 }
 
@@ -453,5 +503,6 @@ window.addEventListener("pointerdown", initAudio, { once: true });
 
 applySoundPref();
 makeSoundToggle();
+makeMusicToggle();
 if (!save.lang) showLangSelect();
 else showTitle();
