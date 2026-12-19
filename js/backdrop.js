@@ -125,7 +125,7 @@ function drawBethlehemStar(g, x, y, r) {
   g.closePath(); g.fill();
 }
 
-function drawTown(g, rng) {
+function drawTown(g, rng, rects) {
   // flat-roofed limestone houses
   const n = 5 + Math.floor(rng() * 2);
   for (let i = 0; i < n; i++) {
@@ -137,10 +137,14 @@ function drawTown(g, rng) {
     g.fillRect(x, y, w, h);
     g.fillStyle = "#5d564a"; // flat roof parapet
     g.fillRect(x - 6, y - 12, w + 12, 16);
-    g.fillStyle = "rgba(255, 217, 122, 0.9)"; // windows (warm light source)
     const cols = 2 + Math.floor(rng() * 2);
     for (let wy = 0; wy < 2; wy++) for (let wx = 0; wx < cols; wx++) {
-      if (rng() > 0.35) g.fillRect(x + 14 + wx * ((w - 28) / cols), y + 24 + wy * 44, 16, 22);
+      if (rng() > 0.35) {
+        const rx = x + 14 + wx * ((w - 28) / cols), ry = y + 24 + wy * 44;
+        g.fillStyle = "rgba(255, 217, 122, 0.9)"; // windows (warm light source)
+        g.fillRect(rx, ry, 16, 22);
+        if (rects) rects.push({ x: rx, y: ry, w: 16, h: 22 });
+      }
     }
   }
   g.fillStyle = "#3a2f22";
@@ -254,8 +258,6 @@ function renderStatic(g, scene) {
     g.beginPath(); g.arc(LOGICAL_W * 0.16, 90, 32, 0, Math.PI * 2); g.fill();
   } else if (scene === "desert") {
     drawMoon(g, rng, LOGICAL_W * 0.85, 85, 26);
-  } else if (scene === "stable") {
-    drawCaveStable(g, rng);
   } else if (scene === "town") {
     for (let i = 0; i < 70; i++) {
       g.globalAlpha = 0.2 + rng() * 0.5;
@@ -266,23 +268,27 @@ function renderStatic(g, scene) {
   }
 
   // ridgeline layers, farther = lighter/bluer (blend toward sky bottom)
+  // (skipped for the stable interior — the cave is drawn on top below)
   const skyBottom = pal.sky[pal.sky.length - 1];
-  const nLayers = 4;
-  for (let i = 0; i < nLayers; i++) {
-    const baseY = LOGICAL_H - 20 - i * 0 + (i === 0 ? 60 : 0);
-    const yFn = ridgeFn(rng, LOGICAL_H - 30 - i * 48 + (i === 0 ? 30 : 0), 60 - i * 10);
-    const col = blend(pal.layers[Math.min(i, pal.layers.length - 1)], skyBottom, 0.45 - i * 0.12);
-    fillRidge(g, yFn, col);
+  if (scene !== "stable") {
+    const nLayers = 4;
+    for (let i = 0; i < nLayers; i++) {
+      const yFn = ridgeFn(rng, LOGICAL_H - 30 - i * 48 + (i === 0 ? 30 : 0), 60 - i * 10);
+      const col = blend(pal.layers[Math.min(i, pal.layers.length - 1)], skyBottom, 0.45 - i * 0.12);
+      fillRidge(g, yFn, col);
+    }
   }
 
-  if (scene === "town") drawTown(g, rng);
+  if (scene === "town") { windowRects.set("town", []); drawTown(g, rng, windowRects.get("town")); }
   if (scene === "hills") drawTerraces(g, rng);
   if (scene === "desert") drawDunes(g, rng);
+  if (scene === "stable") drawCaveStable(g, rng);
 
   vignetteAndGrain(g);
 }
 
 const staticCache = new Map();
+const windowRects = new Map();
 function getStatic(scene) {
   if (!staticCache.has(scene)) {
     const c = document.createElement("canvas");
@@ -337,12 +343,13 @@ function drawOverlay(g, scene, now) {
     }
     g.globalAlpha = 1;
   } else if (scene === "town") {
-    // flickering windows
-    for (let i = 0; i < 10; i++) {
-      const x = 50 + rng() * (LOGICAL_W - 100), y = LOGICAL_H - 200 + rng() * 130;
+    // flicker the actual windows drawn in the static layer
+    const rects = windowRects.get("town") || [];
+    for (let i = 0; i < rects.length; i++) {
+      const r = rects[i];
       g.globalAlpha = 0.35 + 0.55 * Math.abs(Math.sin(now / 450 + i * 1.3));
       g.fillStyle = "#ffd97a";
-      g.fillRect(x, y, 14, 18);
+      g.fillRect(r.x, r.y, r.w, r.h);
     }
     g.globalAlpha = 1;
   } else if (scene === "stable") {
@@ -356,6 +363,12 @@ function drawOverlay(g, scene, now) {
 }
 
 export function drawBackdrop(g, scene, now) {
+  // clear the full canvas (incl. letterbox bars) so no stale pixels from a
+  // previous scene remain visible around/behind the backdrop
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, g.canvas.width, g.canvas.height);
+  g.restore();
   g.drawImage(getStatic(scene), 0, 0, LOGICAL_W, LOGICAL_H);
   drawOverlay(g, scene, now || performance.now());
 }
