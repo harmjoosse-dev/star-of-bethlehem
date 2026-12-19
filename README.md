@@ -17,6 +17,14 @@ Then open http://localhost:8000 in an iPad on the game network.
 
 On first launch the player picks **🇬🇧 English, 🇳🇱 Nederlands or 🇩🇪 Deutsch**. All UI and story content is translated (`js/content-*.js`, `js/quests-*.js`, `js/i18n.js`). Dialogue roles in as text **and** is read aloud (browser speech synthesis, nl-NL / de-DE / en-US). A global 🔊 button top-right on every screen toggles all sound + voice. Each quest opens with a short gospel-based context intro (Matthew / Luke / John / Isaiah / Micah / Hosea references). Quiz questions include a **💡 help line** showing the Bible verse with the answer, an explanation after every answer, and occasional silly wrong options.
 
+## v6 highlights
+
+- **New procedural backdrops** (`js/backdrop.js`): seeded RNG (consistent but not gridded), ridgelines as sums of sine waves in 4 depth layers (farther = lighter/bluer), strict 5-6 colour palettes with one warm light source, vignette + grain, animated overlays (twinkling stars, drifting clouds, wind-blown sand, fireflies, flickering windows, stable glow). Static layers are rendered once to an offscreen canvas; only overlays animate. Scene types fixed: flat-roofed limestone town, cave-style stable with warm light spilling out, ochre dunes with lit edges, olive terraces with stone walls.
+- **Star mini-game reworked** per mockup: simple night backdrop, 6 small pale stars (turn red when tapped) and one big pulsing yellow star to find.
+- **Fixed broken mini-game input**: a `t` parameter shadowed the i18n function inside `drawFrame`, throwing every frame — clicks never registered in stars/path/sheep.
+- **Single sound button** (music follows the sound toggle).
+- Soft contact shadows under figures in the sheep game and nativity scene.
+
 ## v5 highlights
 
 - **Sound actually works** — fixed an inverted check in `initAudio()` that kept the AudioContext from ever being created, plus a new original bell-loop background music with a separate 🎵 music toggle (ducks while voice plays), and per-language voice selection via `getVoices()`.
