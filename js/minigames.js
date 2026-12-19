@@ -1,186 +1,11 @@
 import { LOGICAL_W, LOGICAL_H, SCENES } from "./data.js";
 import { sfx, speak } from "./audio.js";
 import { applyView } from "./view.js";
+import { drawBackdrop } from "./backdrop.js";
 
 function rand(min, max) { return min + Math.random() * (max - min); }
 
-export function drawSceneBg(g, scene, t) {
-  if (scene === "desert") {
-    const grad = g.createLinearGradient(0, 0, 0, LOGICAL_H);
-    grad.addColorStop(0, "#0a0e2e");
-    grad.addColorStop(0.5, "#3a2f5e");
-    grad.addColorStop(1, "#a8763e");
-    g.fillStyle = grad;
-    g.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
-    g.fillStyle = "#ffe9b8";
-    g.beginPath(); g.arc(LOGICAL_W * 0.85, 90, 30, 0, Math.PI * 2); g.fill();
-    g.fillStyle = "#f7e3c3";
-    g.beginPath();
-    g.arc(LOGICAL_W * 0.15, LOGICAL_H, 340, 0, Math.PI * 2);
-    g.fill();
-    g.beginPath();
-    g.moveTo(0, LOGICAL_H);
-    g.quadraticCurveTo(LOGICAL_W * 0.3, LOGICAL_H - 140, LOGICAL_W * 0.65, LOGICAL_H - 90);
-    g.quadraticCurveTo(LOGICAL_W * 0.85, LOGICAL_H - 50, LOGICAL_W, LOGICAL_H - 110);
-    g.lineTo(LOGICAL_W, LOGICAL_H);
-    g.fill();
-    g.fillStyle = "#b57a3c";
-    g.beginPath();
-    g.moveTo(0, LOGICAL_H);
-    g.quadraticCurveTo(LOGICAL_W * 0.4, LOGICAL_H - 70, LOGICAL_W, LOGICAL_H - 45);
-    g.lineTo(LOGICAL_W, LOGICAL_H);
-    g.fill();
-    g.fillStyle = "rgba(255, 235, 190, 0.5)";
-    g.beginPath();
-    g.moveTo(LOGICAL_W * 0.3, LOGICAL_H - 60);
-    g.quadraticCurveTo(LOGICAL_W * 0.55, LOGICAL_H - 90, LOGICAL_W * 0.8, LOGICAL_H - 55);
-    g.quadraticCurveTo(LOGICAL_W * 0.55, LOGICAL_H - 40, LOGICAL_W * 0.3, LOGICAL_H - 60);
-    g.fill();
-    return;
-  }
-  if (scene === "hills") {
-    const grad = g.createLinearGradient(0, 0, 0, LOGICAL_H);
-    grad.addColorStop(0, "#0d1440");
-    grad.addColorStop(0.6, "#24407a");
-    grad.addColorStop(1, "#3d5a3a");
-    g.fillStyle = grad;
-    g.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
-    g.fillStyle = "#2c4a2e";
-    g.beginPath();
-    g.moveTo(0, LOGICAL_H);
-    g.lineTo(0, LOGICAL_H - 80);
-    g.quadraticCurveTo(LOGICAL_W * 0.3, LOGICAL_H - 190, LOGICAL_W * 0.6, LOGICAL_H - 100);
-    g.quadraticCurveTo(LOGICAL_W * 0.85, LOGICAL_H - 55, LOGICAL_W, LOGICAL_H - 120);
-    g.lineTo(LOGICAL_W, LOGICAL_H);
-    g.fill();
-    g.fillStyle = "#223a24";
-    g.beginPath();
-    g.moveTo(0, LOGICAL_H);
-    g.quadraticCurveTo(LOGICAL_W * 0.5, LOGICAL_H - 60, LOGICAL_W, LOGICAL_H - 90);
-    g.lineTo(LOGICAL_W, LOGICAL_H);
-    g.fill();
-    for (let i = 0; i < 4; i++) {
-      const tx = 90 + i * 220;
-      g.fillStyle = "#1c2f1e";
-      g.fillRect(tx, LOGICAL_H - 118 - (i % 2) * 14, 10, 42);
-      g.beginPath();
-      g.arc(tx + 5, LOGICAL_H - 122 - (i % 2) * 14, 22, 0, Math.PI * 2);
-      g.fill();
-    }
-    return;
-  }
-  if (scene === "stable") {
-    const grad = g.createLinearGradient(0, 0, 0, LOGICAL_H);
-    grad.addColorStop(0, "#241a10");
-    grad.addColorStop(1, "#4a3520");
-    g.fillStyle = grad;
-    g.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
-    g.strokeStyle = "rgba(120, 90, 50, 0.8)";
-    g.lineWidth = 10;
-    for (let i = 0; i < 7; i++) {
-      g.beginPath();
-      g.moveTo(0, 40 + i * 70);
-      g.lineTo(LOGICAL_W, 30 + i * 72);
-      g.stroke();
-    }
-    const glow = g.createRadialGradient(LOGICAL_W / 2, LOGICAL_H - 120, 20, LOGICAL_W / 2, LOGICAL_H - 120, 320);
-    glow.addColorStop(0, "rgba(255, 210, 120, 0.5)");
-    glow.addColorStop(1, "rgba(255, 210, 120, 0)");
-    g.fillStyle = glow;
-    g.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
-    g.fillStyle = "#2e2214";
-    g.fillRect(LOGICAL_W / 2 - 130, LOGICAL_H - 150, 260, 90);
-    g.fillStyle = "#3d2c1a";
-    g.beginPath();
-    g.moveTo(LOGICAL_W / 2 - 145, LOGICAL_H - 150);
-    g.lineTo(LOGICAL_W / 2, LOGICAL_H - 215);
-    g.lineTo(LOGICAL_W / 2 + 145, LOGICAL_H - 150);
-    g.fill();
-    g.fillStyle = "#ffe9a8";
-    g.fillRect(LOGICAL_W / 2 - 30, LOGICAL_H - 140, 60, 80);
-    return;
-  }
-  if (scene === "town") {
-    const grad = g.createLinearGradient(0, 0, 0, LOGICAL_H);
-    grad.addColorStop(0, "#0a0e2e");
-    grad.addColorStop(0.7, "#232a5e");
-    grad.addColorStop(1, "#4a3b28");
-    g.fillStyle = grad;
-    g.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
-    for (let i = 0; i < 5; i++) {
-      const x = 60 + i * 190;
-      g.fillStyle = "#1c1836";
-      g.fillRect(x, LOGICAL_H - 230 - 10, 170, 170);
-      g.fillStyle = "#161230";
-      g.beginPath();
-      g.moveTo(x - 10, LOGICAL_H - 230);
-      g.lineTo(x + 55, LOGICAL_H - 285);
-      g.lineTo(x + 120, LOGICAL_H - 230);
-      g.fill();
-      g.fillStyle = "rgba(255, 223, 128, 0.9)";
-      g.fillRect(x + 22, LOGICAL_H - 195, 20, 26);
-      g.fillRect(x + 68, LOGICAL_H - 160, 20, 26);
-      g.fillRect(x + 114, LOGICAL_H - 195, 20, 26);
-    }
-    g.fillStyle = "#3a2f22";
-    g.fillRect(0, LOGICAL_H - 70, LOGICAL_W, 70);
-    return;
-  }
-  if (scene === "day") {
-    drawDayGround(g);
-    return;
-  }
-  drawNightSky(g, t || performance.now());
-}
-
-function drawNightSky(g, t) {
-  const grad = g.createLinearGradient(0, 0, 0, LOGICAL_H);
-  grad.addColorStop(0, "#070b26");
-  grad.addColorStop(1, "#1b2350");
-  g.fillStyle = grad;
-  g.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
-  g.fillStyle = "#fff8d8";
-  for (let i = 0; i < 70; i++) {
-    const x = (i * 167.3) % LOGICAL_W;
-    const y = (i * 97.7) % (LOGICAL_H * 0.75);
-    const a = 0.12 + 0.25 * Math.abs(Math.sin(t / 500 + i));
-    g.globalAlpha = a;
-    g.fillRect(x, y, 1.5, 1.5);
-  }
-  g.globalAlpha = 1;
-  g.fillStyle = "#141a3d";
-  g.beginPath();
-  g.moveTo(0, LOGICAL_H);
-  g.lineTo(0, LOGICAL_H - 90);
-  g.quadraticCurveTo(LOGICAL_W * 0.3, LOGICAL_H - 190, LOGICAL_W * 0.6, LOGICAL_H - 110);
-  g.quadraticCurveTo(LOGICAL_W * 0.85, LOGICAL_H - 60, LOGICAL_W, LOGICAL_H - 130);
-  g.lineTo(LOGICAL_W, LOGICAL_H);
-  g.fill();
-}
-
-function drawDayGround(g) {
-  const grad = g.createLinearGradient(0, 0, 0, LOGICAL_H);
-  grad.addColorStop(0, "#8ec9ef");
-  grad.addColorStop(0.55, "#cfe8d8");
-  grad.addColorStop(1, "#e8d9b0");
-  g.fillStyle = grad;
-  g.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
-  g.fillStyle = "rgba(255,255,255,0.85)";
-  for (let i = 0; i < 4; i++) {
-    const x = 80 + i * 230;
-    g.beginPath();
-    g.ellipse(x, 90 + (i % 2) * 40, 55, 18, 0, 0, Math.PI * 2);
-    g.fill();
-  }
-  g.fillStyle = "#7fae62";
-  g.beginPath();
-  g.moveTo(0, LOGICAL_H);
-  g.lineTo(0, LOGICAL_H - 70);
-  g.quadraticCurveTo(LOGICAL_W * 0.35, LOGICAL_H - 170, LOGICAL_W * 0.7, LOGICAL_H - 90);
-  g.quadraticCurveTo(LOGICAL_W * 0.9, LOGICAL_H - 50, LOGICAL_W, LOGICAL_H - 100);
-  g.lineTo(LOGICAL_W, LOGICAL_H);
-  g.fill();
-}
+export function drawSceneBg(g, scene, now) { drawBackdrop(g, scene, now); }
 
 function drawHud(g, leftText, rightText) {
   g.fillStyle = "rgba(7, 11, 38, 0.72)";
@@ -236,18 +61,34 @@ function wrapText(g, text, x, y, maxWidth, lineHeight) {
   if (line) g.fillText(line, x, yy);
 }
 
-function starPath(g, cx, cy, outerR, innerR, rot) {
+function starPoints(cx, cy, outerR, innerR, rot, points) {
   const pts = [];
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < points * 2; i++) {
     const r = i % 2 === 0 ? outerR : innerR;
-    const a = rot + (i * Math.PI) / 5;
+    const a = rot + (i * Math.PI) / points;
     pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
   }
   return pts;
 }
 
+function drawStarShape(g, x, y, r, color, glowColor, glow) {
+  g.save();
+  if (glow) {
+    g.shadowColor = glowColor;
+    g.shadowBlur = glow;
+  }
+  g.fillStyle = color;
+  g.beginPath();
+  const pts = starPoints(x, y, r, r * 0.45, -Math.PI / 2, 5);
+  g.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+  g.closePath();
+  g.fill();
+  g.restore();
+}
+
 export function startMiniGame(canvas, game, cfg, promptText, onDone, scene, t, lang) {
-  t = t || ((k, ...a) => (typeof k === "string" ? k : ""));
+  t = t || ((k) => k);
   lang = lang || "en";
   const g = canvas.getContext("2d");
   const bgScene = SCENES.includes(scene) ? scene : (game === "stars" ? "night" : game === "sheep" ? "hills" : game === "path" ? "day" : "night");
@@ -324,63 +165,67 @@ export function startMiniGame(canvas, game, cfg, promptText, onDone, scene, t, l
 
   if (game === "stars") {
     const rounds = cfg.rounds || 6, time = cfg.time || 25;
+    const SMALL = 6;
     let round = 0, started = false, stars = [], special = null;
     function spawn() {
       stars = [];
       special = null;
-      const n = 1 + Math.floor(rand(0, 15));
-      const specialIdx = Math.floor(rand(0, n));
-      for (let i = 0; i < n; i++) {
-        if (i === specialIdx) {
-          special = { x: rand(60, LOGICAL_W - 60), y: rand(90, LOGICAL_H - 180), r: rand(34, 44), phase: rand(0, 6.28), special: true };
-          stars.push(special);
-        } else {
-          stars.push({ x: rand(50, LOGICAL_W - 50), y: rand(80, LOGICAL_H - 170), r: rand(4, 9), phase: rand(0, 6.28), special: false });
+      const used = [];
+      const place = (minR) => {
+        for (let tries = 0; tries < 40; tries++) {
+          const x = rand(60, LOGICAL_W - 60), y = rand(100, LOGICAL_H - 160);
+          if (used.every((u) => (u.x - x) * (u.x - x) + (u.y - y) * (u.y - y) > minR * minR)) {
+            used.push({ x, y });
+            return { x, y };
+          }
         }
+        return { x: rand(60, LOGICAL_W - 60), y: rand(100, LOGICAL_H - 160) };
+      };
+      for (let i = 0; i < SMALL; i++) {
+        const p = place(70);
+        stars.push({ x: p.x, y: p.y, r: rand(9, 13), phase: rand(0, 6.28), special: false, clicked: false });
       }
+      const sp = place(150);
+      special = { x: sp.x, y: sp.y, r: rand(30, 38), phase: rand(0, 6.28), special: true };
+      stars.push(special);
     }
     spawn();
-    drawFrame = (t) => {
-      drawSceneBg(g, bgScene, t);
+    drawFrame = (now) => {
+      drawSceneBg(g, bgScene, now);
       for (const s of stars) {
         if (s.special) {
-          const tw = 0.5 + 0.5 * Math.sin(t / 140 + s.phase);
-          g.save();
-          g.translate(s.x, s.y);
-          g.shadowColor = "#ffe9a0";
-          g.shadowBlur = 30 + 26 * tw;
-          g.fillStyle = `rgba(255, 233, 160, ${0.9 + 0.1 * tw})`;
-          g.beginPath();
-          const pts = starPath(g, 0, 0, s.r, s.r * 0.42, -Math.PI / 2 + s.phase);
-          g.moveTo(pts[0][0], pts[0][1]);
-          for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
-          g.closePath();
-          g.fill();
-          g.shadowBlur = 0;
-          g.strokeStyle = `rgba(255, 220, 110, ${0.6 + 0.4 * tw})`;
+          const tw = 0.5 + 0.5 * Math.sin(now / 140 + s.phase);
+          drawStarShape(g, s.x, s.y, s.r * (1 + 0.12 * tw), `rgba(255, 214, 90, ${0.95})`, "#ffe9a0", 34 + 26 * tw);
+          g.strokeStyle = `rgba(255, 220, 110, ${0.5 + 0.4 * tw})`;
           g.lineWidth = 3;
           g.beginPath();
-          g.arc(0, 0, s.r * (9 + 6 + tw), 0, Math.PI * 2);
+          g.arc(s.x, s.y, s.r + 14 + 8 * tw, 0, Math.PI * 2);
           g.stroke();
-          g.restore();
         } else {
-          g.globalAlpha = 0.45 + 0.4 * Math.sin(t / 300 + s.phase);
-          g.fillStyle = "#ffffff";
-          g.beginPath();
-          g.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-          g.fill();
+          const col = s.clicked ? "#e05545" : "#cfd8e8";
+          g.globalAlpha = s.clicked ? 0.95 : 0.55 + 0.35 * Math.sin(now / 300 + s.phase);
+          drawStarShape(g, s.x, s.y, s.r, col);
           g.globalAlpha = 1;
         }
       }
-      const remain = started ? Math.max(0, time - (t - started) / 1000) : time;
+      const remain = started ? Math.max(0, time - (now - started) / 1000) : time;
       drawHud(g, t("mgStar", Math.min(round + 1, rounds), rounds), t("mgTime", Math.ceil(remain)));
       if (promptText) drawPrompt(g, promptText);
     };
     pointerHandler = (x, y) => {
       if (!started || finished) return;
+      for (const s of stars) {
+        if (s.special || s.clicked) continue;
+        const dx = x - s.x, dy = y - s.y;
+        if (dx * dx + dy * dy <= (s.r + 14) * (s.r + 14)) {
+          s.clicked = true;
+          sfx.tap();
+          return;
+        }
+      }
       if (special) {
         const dx = x - special.x, dy = y - special.y;
-        if (dx * dx + dy * dy <= (special.r + 16) * (special.r + 16)) {
+        if (dx * dx + dy * dy <= (special.r + 18) * (special.r + 18)) {
           round++;
           sfx.star();
           if (round >= rounds) { finish(true, t("mgAllStars")); return; }
@@ -408,31 +253,36 @@ export function startMiniGame(canvas, game, cfg, promptText, onDone, scene, t, l
       });
     }
     let got = 0, started = false;
-    drawFrame = (t) => {
-      drawSceneBg(g, bgScene, t);
-      const dt = Math.min(0.05, (t - lastT) / 1000);
-      lastT = t;
+    drawFrame = (now) => {
+      drawSceneBg(g, bgScene, now);
+      const dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
       for (const s of sheep) {
         if (s.got) continue;
         s.x += s.vx * dt;
         s.y += s.vy * dt;
         if (s.x < 50 || s.x > LOGICAL_W - 50) s.vx *= -1;
         if (s.y < 130 || s.y > LOGICAL_H - 150) s.vy *= -1;
-        const bob = Math.sin(t / 220 + s.wob) * 4;
+        const bob = Math.sin(now / 220 + s.wob) * 4;
+        // soft contact shadow
+        g.fillStyle = "rgba(0,0,0,0.25)";
+        g.beginPath();
+        g.ellipse(s.x, s.y + 26, 20, 6, 0, 0, Math.PI * 2);
+        g.fill();
         g.font = s.golden ? "52px serif" : "46px serif";
         g.textAlign = "center";
         g.textBaseline = "middle";
         if (s.golden) {
           g.save();
           g.shadowColor = "#ffe9a0";
-          g.shadowBlur = 18 + 10 * Math.sin(t / 200);
+          g.shadowBlur = 18 + 10 * Math.sin(now / 200);
           g.fillText("🐑", s.x, s.y + bob);
           g.restore();
         } else {
           g.fillText("🐑", s.x, s.y + bob);
         }
       }
-      const remain = started ? Math.max(0, time - (t - started) / 1000) : time;
+      const remain = started ? Math.max(0, time - (now - started) / 1000) : time;
       drawHud(g, t("mgSheep", got, total) + (sheep.some((s) => s.golden && !s.got) ? " ✨" : ""), t("mgTime", Math.ceil(remain)));
       if (promptText) drawPrompt(g, promptText);
     };
@@ -479,8 +329,8 @@ export function startMiniGame(canvas, game, cfg, promptText, onDone, scene, t, l
     }));
     let next = 1, started = false;
     const trail = [];
-    drawFrame = (t) => {
-      drawSceneBg(g, bgScene, t);
+    drawFrame = (now) => {
+      drawSceneBg(g, bgScene, now);
       g.fillStyle = "rgba(20, 14, 8, 0.45)";
       g.beginPath();
       g.roundRect(ox - 16, oy - 16, cols * cw + 32, rows * ch + 32, 18);
@@ -495,10 +345,9 @@ export function startMiniGame(canvas, game, cfg, promptText, onDone, scene, t, l
         g.stroke();
       }
       for (const tile of tiles) {
-        const glow = 0.5 + 0.5 * Math.sin(t / 200 + tile.idx);
+        const glow = 0.5 + 0.5 * Math.sin(now / 200 + tile.idx);
         if (tile.num < next) {
           g.fillStyle = "#8fd18f";
-          g.shadowColor = "#f4c542";
           g.shadowBlur = 0;
         } else if (tile.num === next) {
           g.fillStyle = `rgba(245, 197, 66, ${0.6 + 0.4 * glow})`;
@@ -517,19 +366,19 @@ export function startMiniGame(canvas, game, cfg, promptText, onDone, scene, t, l
           g.font = "bold 34px 'Trebuchet MS', sans-serif";
           g.textAlign = "center";
           g.textBaseline = "middle";
-          g.fillText(tile.num < next ? "✔" : String(tile.num), tile.x + tile.w / 2, tile.y + tile.h / 2);
+          g.fillText(String(tile.num), tile.x + tile.w / 2, tile.y + tile.h / 2);
         }
       }
       if (next > n) {
         g.save();
-        g.globalAlpha = 0.55 + 0.35 * Math.sin(t / 180);
+        g.globalAlpha = 0.55 + 0.35 * Math.sin(now / 180);
         g.fillStyle = "#ffe9a0";
         g.font = "bold 40px 'Trebuchet MS', sans-serif";
         g.textAlign = "center";
         g.fillText(`⭐ ${t("mgPathLit")} ⭐`, LOGICAL_W / 2, oy + rows * ch + 44);
         g.restore();
       }
-      const remain = started ? Math.max(0, time - (t - started) / 1000) : time;
+      const remain = started ? Math.max(0, time - (now - started) / 1000) : time;
       drawHud(g, t("mgStep", Math.min(next, n), n), t("mgTime", Math.ceil(remain)));
       if (promptText) drawPrompt(g, promptText);
     };

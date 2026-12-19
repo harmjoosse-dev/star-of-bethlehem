@@ -5,6 +5,7 @@ import { makeT } from "./i18n.js";
 import { startQuest } from "./quest.js";
 import { startScene } from "./scene.js";
 import { view, computeView } from "./view.js";
+import { drawBackdrop as renderBackdrop } from "./backdrop.js";
 
 if (!CanvasRenderingContext2D.prototype.roundRect) {
   CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
@@ -87,132 +88,9 @@ function drawBackdrop(mode) {
   else drawDay(g);
 }
 
-function drawNight(g, tm) {
-  const grad = g.createLinearGradient(0, 0, 0, LOGICAL_H);
-  grad.addColorStop(0, "#050a1e");
-  grad.addColorStop(0.45, "#0a1440");
-  grad.addColorStop(0.75, "#1b2350");
-  grad.addColorStop(1, "#33305e");
-  g.fillStyle = grad;
-  g.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
-  const moonX = LOGICAL_W * 0.82, moonY = 96;
-  const mg = g.createRadialGradient(moonX, moonY, 8, moonX, moonY, 90);
-  mg.addColorStop(0, "rgba(255, 246, 214, 0.9)");
-  mg.addColorStop(0.25, "rgba(255, 240, 200, 0.35)");
-  mg.addColorStop(1, "rgba(255, 240, 200, 0)");
-  g.fillStyle = mg;
-  g.fillRect(moonX - 95, moonY - 95, 190, 190);
-  g.fillStyle = "#fff6d8";
-  g.beginPath(); g.arc(moonX, moonY, 26, 0, Math.PI * 2); g.fill();
-  g.fillStyle = "rgba(210, 190, 150, 0.5)";
-  g.beginPath(); g.arc(moonX - 8, moonY - 5, 6, 0, Math.PI * 2); g.fill();
-  g.beginPath(); g.arc(moonX + 9, moonY + 8, 4, 0, Math.PI * 2); g.fill();
-  for (let i = 0; i < 110; i++) {
-    const x = (i * 167.3) % LOGICAL_W;
-    const y = (i * 97.7) % (LOGICAL_H * 0.72);
-    g.globalAlpha = 0.2 + 0.7 * Math.abs(Math.sin(tm / 600 + i));
-    g.fillStyle = "#fff8d8";
-    const s = i % 7 === 0 ? 2.6 : 1.6;
-    g.fillRect(x, y, s, s);
-  }
-  g.globalAlpha = 1;
-  const tw = 0.6 + 0.4 * Math.sin(tm / 300);
-  g.save();
-  g.translate(LOGICAL_W * 0.78, 110);
-  g.shadowColor = "#ffdf80";
-  g.shadowBlur = 30 + 22 * tw;
-  g.fillStyle = `rgba(255, 226, 120, ${0.75 + 0.25 * tw})`;
-  g.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const r = i % 2 === 0 ? 34 : 15;
-    const a = -Math.PI / 2 + (i * Math.PI) / 5;
-    if (i === 0) g.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-    else g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-  }
-  g.closePath();
-  g.fill();
-  g.restore();
-  g.fillStyle = "#141a3d";
-  g.beginPath();
-  g.moveTo(0, LOGICAL_H);
-  g.lineTo(0, LOGICAL_H - 100);
-  g.quadraticCurveTo(LOGICAL_W * 0.3, LOGICAL_H - 210, LOGICAL_W * 0.6, LOGICAL_H - 120);
-  g.quadraticCurveTo(LOGICAL_W * 0.85, LOGICAL_H - 60, LOGICAL_W, LOGICAL_H - 140);
-  g.lineTo(LOGICAL_W, LOGICAL_H);
-  g.fill();
-  g.fillStyle = "#241d3f";
-  g.fillRect(LOGICAL_W * 0.12, LOGICAL_H - 210, 130, 100);
-  g.beginPath();
-  g.moveTo(LOGICAL_W * 0.12 - 10, LOGICAL_H - 210);
-  g.lineTo(LOGICAL_W * 0.12 + 55, LOGICAL_H - 265);
-  g.lineTo(LOGICAL_W * 0.12 + 120, LOGICAL_H - 210);
-  g.fill();
-  g.fillStyle = "#ffd97a";
-  g.fillRect(LOGICAL_W * 0.12 + 48, LOGICAL_H - 180, 24, 30);
-  g.fillStyle = "#0b1030";
-  g.fillRect(LOGICAL_W * 0.7, LOGICAL_H - 190, 150, 80);
-  g.beginPath();
-  g.moveTo(LOGICAL_W * 0.7 - 12, LOGICAL_H - 190);
-  g.lineTo(LOGICAL_W * 0.7 + 75, LOGICAL_H - 232);
-  g.lineTo(LOGICAL_W * 0.7 + 162, LOGICAL_H - 190);
-  g.fill();
-  g.fillStyle = "#ffd97a";
-  g.fillRect(LOGICAL_W * 0.7 + 58, LOGICAL_H - 165, 22, 26);
-  g.fillStyle = "#ffdf80";
-  g.fillRect(LOGICAL_W * 0.12 + 48, LOGICAL_H - 180, 24, 30);
-}
+function drawNight(g, tm) { renderBackdrop(g, "night", tm); }
 
-function drawDay(g) {
-  const grad = g.createLinearGradient(0, 0, 0, LOGICAL_H);
-  grad.addColorStop(0, "#7ec8f2");
-  grad.addColorStop(0.55, "#cfe9f8");
-  grad.addColorStop(1, "#e8d9b0");
-  g.fillStyle = grad;
-  g.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
-  const sunX = LOGICAL_W * 0.16, sunY = 90;
-  const sg = g.createRadialGradient(sunX, sunY, 10, sunX, sunY, 110);
-  sg.addColorStop(0, "rgba(255, 236, 160, 0.95)");
-  sg.addColorStop(0.3, "rgba(255, 220, 120, 0.45)");
-  sg.addColorStop(1, "rgba(255, 220, 120, 0)");
-  g.fillStyle = sg;
-  g.fillRect(sunX - 115, sunY - 115, 230, 230);
-  g.fillStyle = "#ffdf7e";
-  g.beginPath(); g.arc(sunX, sunY, 34, 0, Math.PI * 2); g.fill();
-  g.fillStyle = "rgba(255,255,255,0.9)";
-  for (let i = 0; i < 5; i++) {
-    const x = 70 + i * 200;
-    g.beginPath();
-    g.ellipse(x, 88 + (i % 2) * 30, 56, 20, 0, 0, Math.PI * 2);
-    g.fill();
-  }
-  g.fillStyle = "#8fc46a";
-  g.beginPath();
-  g.moveTo(0, LOGICAL_H);
-  g.lineTo(0, LOGICAL_H - 70);
-  g.quadraticCurveTo(LOGICAL_W * 0.35, LOGICAL_H - 170, LOGICAL_W * 0.7, LOGICAL_H - 90);
-  g.quadraticCurveTo(LOGICAL_W * 0.9, LOGICAL_H - 50, LOGICAL_W, LOGICAL_H - 100);
-  g.lineTo(LOGICAL_W, LOGICAL_H);
-  g.fill();
-  g.fillStyle = "#6fae52";
-  g.beginPath();
-  g.moveTo(0, LOGICAL_H);
-  g.lineTo(0, LOGICAL_H - 40);
-  g.quadraticCurveTo(LOGICAL_W * 0.5, LOGICAL_H - 120, LOGICAL_W, LOGICAL_H - 60);
-  g.lineTo(LOGICAL_W, LOGICAL_H);
-  g.fill();
-  g.strokeStyle = "rgba(60, 50, 30, 0.55)";
-  g.lineWidth = 2;
-  for (let i = 0; i < 3; i++) {
-    const bx = 620 + i * 55, by = 128 + i * 8;
-    g.beginPath();
-    g.moveTo(bx, by);
-    g.quadraticCurveTo(bx + 8, by - 8, bx + 16, by);
-    g.quadraticCurveTo(bx + 24, by + 8, bx + 32, by);
-    g.stroke();
-  }
-}
-
-let titleActive = false;
+function drawDay(g) { renderBackdrop(g, "day", performance.now()); }
 
 function clearScreen() {
   if (titleRaf) { cancelAnimationFrame(titleRaf); titleRaf = null; }
@@ -254,9 +132,7 @@ function applySoundPref() {
   const b = document.getElementById("sound-toggle");
   if (b) b.textContent = on ? "🔊" : "🔇";
   if (b) b.title = t("soundToggle");
-  const m = document.getElementById("music-toggle");
-  if (m) m.textContent = save.music !== false ? "🎵" : "🔕";
-  if (m) m.title = t("musicToggle");
+  setMusic(on && save.music !== false);
 }
 
 function makeSoundToggle() {
@@ -270,21 +146,6 @@ function makeSoundToggle() {
     persist(save);
     applySoundPref();
     if (save.sound !== false) { initAudio(); sfx.chime(); }
-  });
-  document.body.appendChild(b);
-}
-
-function makeMusicToggle() {
-  const b = document.createElement("button");
-  b.id = "music-toggle";
-  b.className = "sound-toggle";
-  b.textContent = save.music !== false ? "🎵" : "🔕";
-  b.title = t("musicToggle");
-  b.addEventListener("click", () => {
-    save.music = save.music === false ? true : false;
-    persist(save);
-    applySoundPref();
-    if (save.music !== false && save.sound !== false) { initAudio(); sfx.chime(); }
   });
   document.body.appendChild(b);
 }
@@ -440,7 +301,7 @@ function showHub(charId) {
     const unlocked = i === 0 || done.includes(char.quests[i - 1]);
     const b = document.createElement("button");
     b.className = "quest-tile " + (isDone ? "done" : unlocked ? "next" : "locked");
-    b.innerHTML = `<span class="q-icon">${q.icon}</span><span class="q-title">${q.title}</span><span class="q-meta">${isDone ? t("stars3") : (q.piece ? "⭐ " + q.piece + " 🎁" : "")}</span><span class="q-state">${isDone ? "✅" : unlocked ? "▶" : "🔒"}</span>`;
+    b.innerHTML = `<span class="q-icon">${q.icon}</span><span class="q-title">${q.title}</span><span class="q-meta">${isDone ? t("stars3") : (q.piece ? "🎁 " + pieceEmoji(q.piece) : "")}</span><span class="q-state">${isDone ? "✅" : unlocked ? "▶" : "🔒"}</span>`;
     if (unlocked) {
       b.addEventListener("click", () => {
         initAudio();
@@ -503,6 +364,5 @@ window.addEventListener("pointerdown", initAudio, { once: true });
 
 applySoundPref();
 makeSoundToggle();
-makeMusicToggle();
 if (!save.lang) showLangSelect();
 else showTitle();

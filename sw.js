@@ -1,4 +1,4 @@
-const VERSION = 'bethlehem-v5';
+const VERSION = 'bethlehem-v6';
 const SHELL = [
   './',
   './index.html',
@@ -21,6 +21,7 @@ const SHELL = [
   './js/quest.js',
   './js/scene.js',
   './js/view.js',
+  './js/backdrop.js',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/icon-192.png',
