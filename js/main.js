@@ -91,6 +91,7 @@ function drawBackdrop(mode) {
 function drawNight(g, tm) { renderBackdrop(g, "night", tm); }
 
 function drawDay(g) { renderBackdrop(g, "day", performance.now()); }
+let titleActive = false;
 
 function clearScreen() {
   if (titleRaf) { cancelAnimationFrame(titleRaf); titleRaf = null; }
